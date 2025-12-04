@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Crucigrama navideño interactivo con hermosos efectos de nieve">
+    <title>Crucigrama Navideño ❄️</title>
+    
+    <!-- Fuentes de Google -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* ========================================
+           VARIABLES CSS
+        ======================================== */
+        :root {
+            --ice-blue: #4A90E2;
+            --deep-blue: #0B3D91;
+            --snow-white: #FFFFFF;
+            --gold: #FFD700;
+            --silver: #C0C0C0;
+            --red: #E53935;
+            --green: #2E7D32;
+        }
+
+        /* ========================================
+           ESTILOS GENERALES
+        ======================================== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background: linear-gradient(180deg, #0B3D91 0%, #1E5799 50%, #4A90E2 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* ========================================
+           CANVAS DE NIEVE
+        ======================================== */
+        #snow-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* ========================================
+           CONTENEDOR PRINCIPAL
+        ======================================== */
+        .container {
+            position: relative;
+            z-index: 2;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        /* ========================================
+           PANTALLA DE INICIO
+        ======================================== */
+        #intro-screen {
+            text-align: center;
+            opacity: 1;
+            transition: opacity 0.6s ease, transform 0.6s ease;
+        }
+
+        #intro-screen.hidden {
+            opacity: 0;
+            transform: translateY(-50px);
+            pointer-events: none;
+        }
+
+        .main-title {
+            font-family: 'Mountains of Christmas', cursive;
+            font-size: clamp(2.5rem, 8vw, 5rem);
+            color: var(--snow-white);
+            text-shadow: 
+                0 0 20px rgba(255, 215, 0, 0.6),
+                0 0 40px rgba(255, 215, 0, 0.4),
+                3px 3px 6px rgba(0, 0, 0, 0.5);
+            margin-bottom: 15px;
+            animation: glow 2s ease-in-out infinite alternate;
+            letter-spacing: 2px;
+        }
+
+        @keyframes glow {
+            from {
+                text-shadow: 
+                    0 0 20px rgba(255, 215, 0, 0.6),
+                    0 0 40px rgba(255, 215, 0, 0.4),
+                    3px 3px 6px rgba(0, 0, 0, 0.5);
+            }
+            to {
+                text-shadow: 
+                    0 0 30px rgba(255, 215, 0, 0.8),
+                    0 0 60px rgba(255, 215, 0, 0.6),
+                    3px 3px 8px rgba(0, 0, 0, 0.5);
+            }
+        }
+
+        .subtitle {
+            font-size: clamp(0.9rem, 2.5vw, 1.1rem);
+            color: rgba(255, 255, 255, 0.9);
+            margin-bottom: 30px;
+            font-weight: 400;
+            letter-spacing: 1px;
+        }
+
+        /* ========================================
+           BOTÓN DE INICIO
+        ======================================== */
+        .start-button {
+            background: linear-gradient(135deg, var(--red) 0%, var(--green) 100%);
+            color: var(--snow-white);
+            border: 3px solid var(--gold);
+            padding: 15px 40px;
+            font-size: clamp(1rem, 3vw, 1.3rem);
+            font-weight: 700;
+            font-family: 'Mountains of Christmas', cursive;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 
+                0 5px 15px rgba(0, 0, 0, 0.3),
+                0 0 20px rgba(255, 215, 0, 0.5);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .start-button:before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transition: left 0.5s;
+        }
+
+        .start-button:hover:before {
+            left: 100%;
+        }
+
+        .start-button:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 
+                0 8px 25px rgba(0, 0, 0, 0.4),
+                0 0 30px rgba(255, 215, 0, 0.8);
+        }
+
+        .start-button:active {
+            transform: translateY(-1px) scale(1.02);
+        }
+
+        /* ========================================
+           PANTALLA DEL CRUCIGRAMA
+        ======================================== */
+        #puzzle-screen {
+            width: 100%;
+            max-width: 1000px;
+            opacity: 0;
+            transform: translateY(50px);
+            pointer-events: none;
+            transition: opacity 0.6s ease 0.3s, transform 0.6s ease 0.3s;
+        }
+
+        #puzzle-screen.visible {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: auto;
+        }
+
+        .puzzle-title {
+            font-family: 'Mountains of Christmas', cursive;
+            font-size: clamp(1.8rem, 5vw, 3rem);
+            color: var(--snow-white);
+            text-align: center;
+            margin-bottom: 25px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .puzzle-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 
+                0 10px 40px rgba(0, 0, 0, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.8);
+            min-height: 500px;
+            position: relative;
+        }
+
+        /* ========================================
+           ESTADOS DE CARGA Y ERROR
+        ======================================== */
+        .status-message {
+            text-align: center;
+            padding: 40px 20px;
+            color: #333;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--red);
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error-message {
+            color: var(--red);
+            font-weight: 600;
+            margin-top: 15px;
+        }
+
+        .retry-button {
+            background: var(--ice-blue);
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 25px;
+            margin-top: 15px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .retry-button:hover {
+            background: var(--deep-blue);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        /* ========================================
+           BOTÓN DE REGRESO
+        ======================================== */
+        .back-button {
+            display: block;
+            text-align: center;
+            margin-top: 20px;
+            color: var(--snow-white);
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 1.1rem;
+            transition: all 0.3s ease;
+            padding: 10px;
+        }
+
+        .back-button:hover {
+            color: var(--gold);
+            transform: translateX(-5px);
+        }
+
+        /* ========================================
+           RESPONSIVE
+        ======================================== */
+        @media (max-width: 768px) {
+            .puzzle-container {
+                padding: 15px;
+            }
+        }
+
+        /* ========================================
+           CLASES AUXILIARES
+        ======================================== */
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- Canvas para nieve -->
+    <canvas id="snow-canvas"></canvas>
+
+    <div class="container">
+        <!-- Pantalla de inicio -->
+        <div id="intro-screen">
+            <h1 class="main-title">❄️ CRUCIGRAMA NAVIDEÑO ❄️</h1>
+            <p class="subtitle">by: Jhon Didier Urbano Hernández</p>
+            <button class="start-button" id="start-btn">🎄 Iniciar 🎁</button>
+        </div>
+
+        <!-- Pantalla del crucigrama -->
+        <div id="puzzle-screen">
+            <h2 class="puzzle-title">🎅 Resuelve el Crucigrama 🎅</h2>
+            <div class="puzzle-container" id="puzzle-wrapper">
+                <div class="status-message" id="loading-status">
+                    <div class="spinner"></div>
+                    <p>Cargando crucigrama mágico...</p>
+                </div>
+            </div>
+            <a href="#" class="back-button" id="back-btn">⬅️ Volver al inicio</a>
+        </div>
+    </div>
+
+    <script>
+        // ========================================
+        // CONFIGURACIÓN
+        // ========================================
+        let snowCleanup;
+        let jingleBellsAudio = null;
+
+        // ========================================
+        // SISTEMA DE NIEVE
+        // ========================================
+        function initSnow() {
+            const canvas = document.getElementById('snow-canvas');
+            if (!canvas) return;
+            
+            const ctx = canvas.getContext('2d');
+            let snowflakes = [];
+            let animationId;
+
+            function resize() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+                initSnowflakes();
+            }
+
+            function initSnowflakes() {
+                snowflakes = [];
+                const count = Math.min(150, Math.floor(window.innerWidth / 8));
+                
+                for (let i = 0; i < count; i++) {
+                    snowflakes.push({
+                        x: Math.random() * canvas.width,
+                        y: Math.random() * canvas.height,
+                        radius: Math.random() * 3 + 1,
+                        speed: Math.random() * 1 + 0.5,
+                        sway: Math.random() * 0.5 + 0.3,
+                        swayOffset: Math.random() * Math.PI * 2
+                    });
+                }
+            }
+
+            function drawSnowflakes() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+                ctx.shadowBlur = 3;
+                ctx.shadowColor = 'rgba(255, 255, 255, 0.5)';
+                
+                snowflakes.forEach(flake => {
+                    ctx.beginPath();
+                    ctx.arc(flake.x, flake.y, flake.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+            }
+
+            function updateSnowflakes() {
+                snowflakes.forEach(flake => {
+                    flake.y += flake.speed;
+                    flake.x += Math.sin(flake.swayOffset) * flake.sway;
+                    flake.swayOffset += 0.01;
+
+                    if (flake.y > canvas.height) {
+                        flake.y = -10;
+                        flake.x = Math.random() * canvas.width;
+                    }
+
+                    if (flake.x > canvas.width + 10) flake.x = -10;
+                    if (flake.x < -10) flake.x = canvas.width + 10;
+                });
+            }
+
+            function animate() {
+                drawSnowflakes();
+                updateSnowflakes();
+                animationId = requestAnimationFrame(animate);
+            }
+
+            resize();
+            animate();
+            window.addEventListener('resize', resize);
+
+            return () => {
+                cancelAnimationFrame(animationId);
+                window.removeEventListener('resize', resize);
+            };
+        }
+
+        // ========================================
+        // CARGAR CRUCIGRAMA
+        // ========================================
+        function loadCrossword() {
+            const wrapper = document.getElementById('puzzle-wrapper');
+            const loadingStatus = document.getElementById('loading-status');
+
+            // Ocultar mensaje de carga
+            if (loadingStatus) {
+                loadingStatus.remove();
+            }
+            
+            // Crear iframe con el link del crucigrama
+            const iframe = document.createElement('iframe');
+            iframe.src = 'https://crosswords.brightsprout.com/1763639/Crucigrama-navideno';
+            iframe.style.width = '100%';
+            iframe.style.height = '600px';
+            iframe.style.border = 'none';
+            iframe.style.borderRadius = '10px';
+            iframe.setAttribute('allowfullscreen', 'true');
+            
+            wrapper.appendChild(iframe);
+        }
+
+        // ========================================
+        // INICIAR CRUCIGRAMA CON SONIDO
+        // ========================================
+        function startPuzzle() {
+            const introScreen = document.getElementById('intro-screen');
+            const puzzleScreen = document.getElementById('puzzle-screen');
+
+            // Reproducir sonido Ho Ho Ho
+            const hohohoSound = new Audio('assets/materiales/sounds/hohoho-navidad.mp3');
+            
+            hohohoSound.play().catch(error => {
+                console.log('Error al reproducir ho-ho-ho:', error);
+                // Si hay error con el sonido, igual continuar
+                showPuzzleScreen();
+            });
+
+            // Cuando termine el sonido Ho Ho Ho, mostrar el crucigrama
+            hohohoSound.addEventListener('ended', () => {
+                showPuzzleScreen();
+            });
+
+            function showPuzzleScreen() {
+                introScreen.classList.add('hidden');
+                
+                setTimeout(() => {
+                    puzzleScreen.classList.add('visible');
+                    loadCrossword();
+                    playJingleBells();
+                }, 100);
+            }
+        }
+
+        // ========================================
+        // REPRODUCIR JINGLE BELLS
+        // ========================================
+        function playJingleBells() {
+            // Detener música previa si existe
+            stopJingleBells();
+            
+            // Crear y reproducir Jingle Bells
+            jingleBellsAudio = new Audio('assets/materiales/sounds/JingleBells.mp3');
+            jingleBellsAudio.loop = false; // Solo una vez
+            jingleBellsAudio.play().catch(error => {
+                console.log('Error al reproducir Jingle Bells:', error);
+            });
+        }
+
+        // ========================================
+        // DETENER JINGLE BELLS
+        // ========================================
+        function stopJingleBells() {
+            if (jingleBellsAudio) {
+                jingleBellsAudio.pause();
+                jingleBellsAudio.currentTime = 0;
+                jingleBellsAudio = null;
+            }
+        }
+
+        // ========================================
+        // RESETEAR A PANTALLA INICIAL
+        // ========================================
+        function resetPuzzle() {
+            const introScreen = document.getElementById('intro-screen');
+            const puzzleScreen = document.getElementById('puzzle-screen');
+            
+            // Detener Jingle Bells cuando salimos del crucigrama
+            stopJingleBells();
+            
+            puzzleScreen.classList.remove('visible');
+            
+            setTimeout(() => {
+                introScreen.classList.remove('hidden');
+            }, 300);
+        }
+
+        // ========================================
+        // INICIALIZACIÓN
+        // ========================================
+        document.addEventListener('DOMContentLoaded', () => {
+            snowCleanup = initSnow();
+            
+            const startBtn = document.getElementById('start-btn');
+            const backBtn = document.getElementById('back-btn');
+            
+            if (startBtn) {
+                startBtn.addEventListener('click', startPuzzle);
+            }
+            
+            if (backBtn) {
+                backBtn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    resetPuzzle();
+                });
+            }
+        });
+
+        // ========================================
+        // LIMPIEZA AL CERRAR PÁGINA
+        // ========================================
+        window.addEventListener('beforeunload', () => {
+            if (snowCleanup) snowCleanup();
+        });
+    </script>
+</body>
+</html>
